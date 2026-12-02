@@ -188,7 +188,12 @@ create policy "Users can read their own profile"
 drop policy if exists "Anyone can read active products" on public.products;
 create policy "Anyone can read active products"
   on public.products for select to anon, authenticated
-  using (is_active or (select public.is_admin()));
+  using (is_active);
+
+drop policy if exists "Admins can read hidden products" on public.products;
+create policy "Admins can read hidden products"
+  on public.products for select to authenticated
+  using ((select public.is_admin()));
 
 drop policy if exists "Admins can insert products" on public.products;
 create policy "Admins can insert products"
