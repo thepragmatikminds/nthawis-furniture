@@ -1,5 +1,10 @@
 const PRODUCT_URL = "./data/products.json";
 const CATEGORIES = ["All pieces", "Living room", "Bedroom", "Dining", "Office"];
+const CONFIG = window.NTHAWIS_CONFIG || {};
+const SUPABASE_URL = typeof CONFIG.supabaseUrl === "string" ? CONFIG.supabaseUrl.replace(/\/+$/, "") : "";
+const SUPABASE_ANON_KEY = typeof CONFIG.supabaseAnonKey === "string" ? CONFIG.supabaseAnonKey : "";
+const SUPABASE_READY = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 0;
+const DEMO_MODE = CONFIG.demoMode !== false || !SUPABASE_READY;
 const CURRENCY = new Intl.NumberFormat("en-MW", {
   style: "currency",
   currency: "MWK",
@@ -35,6 +40,11 @@ const elements = {
   subtotal: document.querySelector("#cart-subtotal"),
   overlay: document.querySelector("#overlay"),
   quickView: document.querySelector("#quick-view"),
+  checkoutDialog: document.querySelector("#checkout-dialog"),
+  checkoutForm: document.querySelector("#checkout-form"),
+  checkoutError: document.querySelector("#checkout-error"),
+  checkoutSubmit: document.querySelector("#checkout-submit"),
+  demoBanner: document.querySelector("#demo-banner"),
   toastRegion: document.querySelector("#toast-region"),
 };
 
@@ -62,7 +72,15 @@ function escapeHtml(value) {
 }
 
 function imageUrl(product, width = 720) {
-  return `${product.image}?auto=format&fit=crop&w=${width}&q=82`;
+  const separator = product.image.includes("?") ? "&" : "?";
+  return `${product.image}${separator}auto=format&fit=crop&w=${width}&q=82`;
+}
+
+function productRating(product) {
+  if (!Number.isFinite(product.rating) || product.reviewCount < 1) {
+    return `<div class="product-rating">A new favourite</div>`;
+  }
+  return `<div class="product-rating"><span class="star" aria-label="Rated ${product.rating} out of 5">★</span><span>${product.rating.toFixed(1)}</span><span>(${product.reviewCount} reviews)</span></div>`;
 }
 
 function renderTabs() {
@@ -92,7 +110,7 @@ function renderProducts() {
   const products = visibleProducts();
   const heading = state.favoritesOnly ? "No saved pieces yet. Tap the heart on anything you love." : "Nothing here just yet. Try another search.";
   if (!products.length) {
-    elements.grid.innerHTML = `<p class="empty-results">${heading}</p>`;
+    elements.grid.innerHTML = `<p class="empty-results">${state.products.length ? heading : "Our collection is being prepared. Please check back soon."}</p>`;
     return;
   }
 
@@ -100,18 +118,18 @@ function renderProducts() {
     <article class="product-card" data-product-id="${escapeHtml(product.id)}">
       <div class="product-image-wrap" data-action="quick-view" data-id="${escapeHtml(product.id)}" tabindex="0" role="button" aria-label="View ${escapeHtml(product.name)}">
         <img src="${escapeHtml(imageUrl(product))}" alt="${escapeHtml(product.imageAlt)}" loading="lazy" />
-        ${product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : ""}
+        ${Number.isInteger(product.stockOnHand) && product.stockOnHand === 0 ? `<span class="product-badge">Out of stock</span>` : product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : ""}
         <button class="favorite-button" type="button" aria-label="${state.favorites.includes(product.id) ? "Remove from" : "Add to"} favourites"
           aria-pressed="${state.favorites.includes(product.id)}" data-action="toggle-favorite" data-id="${escapeHtml(product.id)}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 8.7c0 5-8.2 10.1-8.2 10.1S3.8 13.7 3.8 8.7a4.2 4.2 0 0 1 7.7-2.3 4.2 4.2 0 0 1 8.7 2.3Z"></path></svg>
         </button>
-        <button class="quick-add" type="button" data-action="add-to-cart" data-id="${escapeHtml(product.id)}">Add to bag <span aria-hidden="true">+</span></button>
+        <button class="quick-add" type="button" data-action="add-to-cart" data-id="${escapeHtml(product.id)}" ${Number.isInteger(product.stockOnHand) && product.stockOnHand === 0 ? "disabled" : ""}>${Number.isInteger(product.stockOnHand) && product.stockOnHand === 0 ? "Unavailable" : "Add to bag"} <span aria-hidden="true">+</span></button>
       </div>
       <div class="product-info">
         <p class="product-category">${escapeHtml(product.category)}</p>
         <h3 class="product-name" data-action="quick-view" data-id="${escapeHtml(product.id)}" tabindex="0">${escapeHtml(product.name)}</h3>
         <p class="product-price">${product.originalPrice ? `<del>${formatPrice(product.originalPrice)}</del>` : ""}${formatPrice(product.price)}</p>
-        <div class="product-rating"><span class="star" aria-label="Rated ${product.rating} out of 5">★</span><span>${product.rating.toFixed(1)}</span><span>(${product.reviewCount} reviews)</span></div>
+        ${productRating(product)}
       </div>
     </article>
   `).join("");
@@ -144,7 +162,7 @@ function renderCart() {
         <div class="quantity-control" aria-label="Quantity for ${escapeHtml(product.name)}">
           <button type="button" aria-label="Remove one ${escapeHtml(product.name)}" data-action="change-quantity" data-id="${escapeHtml(product.id)}" data-delta="-1">−</button>
           <span>${quantity}</span>
-          <button type="button" aria-label="Add one ${escapeHtml(product.name)}" data-action="change-quantity" data-id="${escapeHtml(product.id)}" data-delta="1">+</button>
+          <button type="button" aria-label="Add one ${escapeHtml(product.name)}" data-action="change-quantity" data-id="${escapeHtml(product.id)}" data-delta="1" ${Number.isInteger(product.stockOnHand) && quantity >= product.stockOnHand ? "disabled" : ""}>+</button>
         </div>
       </div>
       <span class="cart-item-price">${formatPrice(product.price * quantity)}</span>
@@ -167,10 +185,15 @@ function showToast(message) {
 }
 
 function addToCart(id) {
+  const product = state.products.find((item) => item.id === id);
+  if (!product) return;
+  if (Number.isInteger(product.stockOnHand) && (state.cart[id] || 0) >= product.stockOnHand) {
+    showToast("That is all the stock currently available.");
+    return;
+  }
   state.cart[id] = (state.cart[id] || 0) + 1;
   persistState();
   renderCart();
-  const product = state.products.find((item) => item.id === id);
   showToast(`${product.name} added to your bag.`);
 }
 
@@ -207,6 +230,7 @@ function closeCart() {
 function openQuickView(id) {
   const product = state.products.find((item) => item.id === id);
   if (!product) return;
+  const outOfStock = Number.isInteger(product.stockOnHand) && product.stockOnHand === 0;
   elements.quickView.innerHTML = `
     <button class="icon-button quick-view-close" type="button" aria-label="Close details" data-action="close-quick-view">×</button>
     <div class="quick-view-content">
@@ -216,11 +240,81 @@ function openQuickView(id) {
         <h2>${escapeHtml(product.name)}</h2>
         <p class="product-price">${product.originalPrice ? `<del>${formatPrice(product.originalPrice)}</del>` : ""}${formatPrice(product.price)}</p>
         <p class="description">${escapeHtml(product.description)}</p>
-        <p class="product-rating"><span class="star">★</span>${product.rating.toFixed(1)} &nbsp;·&nbsp; ${product.reviewCount} reviews</p>
-        <button class="button button-dark" type="button" data-action="add-to-cart" data-id="${escapeHtml(product.id)}">Add to bag <span aria-hidden="true">→</span></button>
+        ${productRating(product)}
+        <button class="button button-dark" type="button" data-action="add-to-cart" data-id="${escapeHtml(product.id)}" ${outOfStock ? "disabled" : ""}>${outOfStock ? "Currently unavailable" : "Add to bag"} <span aria-hidden="true">→</span></button>
       </div>
     </div>`;
   elements.quickView.showModal();
+}
+
+function openCheckout() {
+  if (DEMO_MODE) {
+    showToast("This preview uses sample products. Order requests are not active yet.");
+    return;
+  }
+  if (!Object.keys(state.cart).length) return;
+  elements.checkoutError.hidden = true;
+  elements.checkoutError.textContent = "";
+  elements.checkoutDialog.showModal();
+}
+
+function closeCheckout() {
+  if (elements.checkoutDialog.open) elements.checkoutDialog.close();
+}
+
+async function submitOrder(event) {
+  event.preventDefault();
+  if (DEMO_MODE || !SUPABASE_READY) {
+    elements.checkoutError.textContent = "Order requests are not configured yet.";
+    elements.checkoutError.hidden = false;
+    return;
+  }
+
+  const formData = new FormData(elements.checkoutForm);
+  const requestKey = elements.checkoutForm.dataset.requestKey || crypto.randomUUID();
+  elements.checkoutForm.dataset.requestKey = requestKey;
+  const payload = {
+    requestKey,
+    customerName: formData.get("customerName"),
+    phone: formData.get("phone"),
+    email: formData.get("email"),
+    deliveryAddress: formData.get("deliveryAddress"),
+    paymentMethod: formData.get("paymentMethod"),
+    privacyConsent: formData.get("privacyConsent") === "on",
+    items: Object.entries(state.cart).map(([productId, quantity]) => ({ productId, quantity })),
+  };
+
+  elements.checkoutSubmit.disabled = true;
+  elements.checkoutSubmit.textContent = "Sending request...";
+  elements.checkoutError.hidden = true;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "We couldn't send your order request.");
+
+    const orderNumber = result.order && result.order.orderNumber;
+    state.cart = {};
+    persistState();
+    renderCart();
+    elements.checkoutForm.reset();
+    delete elements.checkoutForm.dataset.requestKey;
+    closeCheckout();
+    showToast(orderNumber ? `Request #${orderNumber} sent. The store will contact you to confirm.` : "Request received. The store will contact you to confirm.");
+  } catch (error) {
+    elements.checkoutError.textContent = error instanceof Error ? error.message : "We couldn't send your order request. Please try again.";
+    elements.checkoutError.hidden = false;
+    console.error("Order request failed:", error);
+  } finally {
+    elements.checkoutSubmit.disabled = false;
+    elements.checkoutSubmit.innerHTML = 'Send order request <span aria-hidden="true">→</span>';
+  }
 }
 
 function handleAction(event) {
@@ -267,23 +361,46 @@ function handleAction(event) {
     renderCart();
   } else if (action === "close-quick-view") {
     elements.quickView.close();
+  } else if (action === "close-checkout") {
+    closeCheckout();
   } else if (action === "checkout") {
-    showToast("Checkout is not connected yet. Your bag is saved on this device.");
+    openCheckout();
   }
 }
 
 async function loadProducts() {
   try {
-    const response = await fetch(PRODUCT_URL);
+    const url = SUPABASE_READY && !DEMO_MODE
+      ? `${SUPABASE_URL}/rest/v1/products?select=id,name,category,price_mwk,stock_on_hand,rating,review_count,badge,image_url,image_alt,description&is_active=eq.true&order=sort_order.asc,name.asc`
+      : PRODUCT_URL;
+    const response = await fetch(url, SUPABASE_READY && !DEMO_MODE
+      ? { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+      : undefined);
     if (!response.ok) throw new Error(`Catalog request failed (${response.status}).`);
-    const products = await response.json();
-    if (!Array.isArray(products) || !products.length) throw new Error("The product catalog is empty or invalid.");
-    state.products = products;
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error("The product catalogue response is invalid.");
+    state.products = SUPABASE_READY && !DEMO_MODE
+      ? rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        price: Number(row.price_mwk),
+        stockOnHand: Number(row.stock_on_hand),
+        rating: row.rating === null ? null : Number(row.rating),
+        reviewCount: Number(row.review_count),
+        badge: row.badge,
+        image: row.image_url,
+        imageAlt: row.image_alt,
+        description: row.description,
+      }))
+      : rows;
+    elements.demoBanner.hidden = !DEMO_MODE;
     renderTabs();
     renderProducts();
     renderCart();
   } catch (error) {
-    elements.grid.innerHTML = `<p class="empty-results">We couldn't load the collection. Please refresh to try again.</p>`;
+    elements.demoBanner.hidden = !DEMO_MODE;
+    elements.grid.innerHTML = `<p class="empty-results">We couldn't load the collection right now. Please try again later.</p>`;
     console.error("Unable to load the Nthawi's product catalog:", error);
   }
 }
@@ -313,10 +430,13 @@ elements.overlay.addEventListener("click", closeCart);
 elements.quickView.addEventListener("click", (event) => {
   if (event.target === elements.quickView) elements.quickView.close();
 });
+elements.checkoutForm.addEventListener("submit", submitOrder);
+elements.checkoutDialog.addEventListener("click", (event) => {
+  if (event.target === elements.checkoutDialog) closeCheckout();
+});
 document.querySelector("#newsletter-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  event.currentTarget.reset();
-  showToast("Thanks for stopping by. Our notes are coming soon.");
+  showToast("Newsletter signup isn't connected yet.");
 });
 document.querySelectorAll(".main-nav a").forEach((link) => {
   link.addEventListener("click", () => {
@@ -325,6 +445,7 @@ document.querySelectorAll(".main-nav a").forEach((link) => {
   });
 });
 document.querySelector("#current-year").textContent = new Date().getFullYear();
+elements.demoBanner.hidden = !DEMO_MODE;
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", () => {

@@ -1,27 +1,56 @@
 # Nthawi's Furniture
 
-A responsive, installable furniture storefront inspired by the supplied mobile-shop reference. The site includes a searchable product collection, categories, sorting, product details, saved items, and a shopping bag that stays on the visitor's device.
+A responsive, installable storefront preview with a shared Supabase backend for the website and future Android, iOS, and Windows clients. The preview catalogue is sample data; do not treat its prices, stock, ratings, or reviews as real store information.
 
-The catalogue is illustrative sample data for the storefront design. Confirm actual products, stock, prices, ratings, and imagery with Nthawi's Furniture before launch.
+## Run the storefront locally
 
-## Run locally
+Serve this folder over HTTP. For example, use the Visual Studio Code Live Server extension and open its local URL. `file://` does not support the fetches and service worker used by the app.
 
-This is a dependency-free static site. Serve this folder from any local web server and open its URL; service workers and install prompts do not work from a `file://` URL. For example, with Visual Studio Code, the Live Server extension can serve the project.
+The public preview is published at <https://thepragmatikminds.github.io/nthawis-furniture/>.
 
-## Install on mobile and desktop
+## Supabase setup
 
-Deploy the site to an HTTPS host, then use the browser's install option on Android or Windows. On iPhone and iPad, open the site in Safari and choose **Add to Home Screen**. The app shell and catalogue are cached for repeat visits.
+Create a Supabase project, then link this folder to it with the Supabase CLI:
+
+```text
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+```
+
+Set the order-request hashing secret and allowed browser origins, then deploy the Edge Function:
+
+```text
+supabase secrets set ORDER_HASH_SALT=YOUR_LONG_RANDOM_SECRET ALLOWED_ORIGINS=https://thepragmatikminds.github.io,http://localhost:8765,http://127.0.0.1:8765,capacitor://localhost
+supabase functions deploy create-order
+```
+
+Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. **Never put the service-role key in browser code or commit it.**
+
+Add the Supabase project URL and its public publishable/anon key to [`backend-config.js`](./backend-config.js). The public key is intended for clients; database row-level security protects the data. Keep `demoMode: true` until the real catalogue, stock, privacy notice, and store policies are ready. When ready, add real products in `/admin.html` and set `demoMode: false`.
+
+The public catalogue is read from the `products` table. Product prices and stock are read again and verified on the server when an order is requested; the browser's cart subtotal is not trusted for order totals. The `create-order` Edge Function calls a database transaction that reserves stock, snapshots item prices, limits repeated requests, and creates a manual order request. Cancelling an order restores its stock.
+
+## Create the first store admin
+
+In the Supabase dashboard, invite the store owner's email under **Authentication → Users**. Then, in the SQL Editor, promote that verified account:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id from auth.users where email = lower('store-owner@example.com')
+);
+```
+
+Replace the example email. Admins sign in at `/admin.html` to maintain the catalogue and update order statuses. Product/order access is protected by Supabase Auth and row-level security.
+
+## Checkout and customer data
+
+Checkout currently submits an **order request only**. Cash on delivery, Airtel Money, TNM Mpamba, card, and “please advise me” are recorded as preferences for the store to confirm. No payment is charged or automated. Gateway integrations require separate provider accounts and credentials and are not implemented.
+
+The demo mode disables order submission. Before switching it off, replace sample products with real prices and stock, publish the store's contact, delivery, returns, and privacy information, and confirm the customer-data retention process. Order requests contain names, phone numbers, email addresses, and delivery addresses; keep production database access restricted.
 
 ## Shared catalogue for other clients
 
-The website reads its product catalogue from [`data/products.json`](./data/products.json). Once deployed, this JSON file is a versioned, read-only catalogue endpoint that Android, iOS, Windows, and web clients can all fetch from the same origin. Keep product IDs stable when editing the catalogue.
-
-The cart, saved items, newsletter form, and checkout are currently browser-side demo interactions. Cart state is local to each browser and does not synchronize between devices. Shared inventory, customer accounts, order placement, payments, and cross-client cart sync need a hosted API and database; this project intentionally does not pretend those services are connected.
-
-## Product catalogue fields
-
-Each product has an `id`, `name`, `category`, `price` (in MWK), `rating`, `reviewCount`, image URL and accessible image text, and a short `description`. The current ratings, review counts, and other catalogue values are placeholders. `badge` and `originalPrice` are optional.
-
-## Hosting
-
-The site can be hosted on any static HTTPS platform, including GitHub Pages. Publish the contents of this folder as the site root so `data/products.json`, the manifest, and the service worker are available at their expected paths.
+The storefront reads [`data/products.json`](./data/products.json) in demo mode and the Supabase REST API when configured for live use. Future Android, iOS, and Windows clients can use the same Supabase project and public product API. The browser's demo favorites and bag are device-local; persistent customer accounts and cross-device carts are not implemented.

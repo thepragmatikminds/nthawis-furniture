@@ -19,6 +19,9 @@
       <span>Thoughtful pieces. Made for real life.</span>
       <span class="announcement-right">Find something for every corner of home <span aria-hidden="true">→</span></span>
     </div>
+    <div class="demo-banner" id="demo-banner" role="status" hidden>
+      Preview store — product details, prices, and reviews are sample data. Orders and payments are not active yet.
+    </div>
 
     <header class="site-header">
       <a class="brand" href="#" aria-label="Nthawi's Furniture home">
@@ -136,14 +139,44 @@
       <div class="cart-empty" id="cart-empty"><span>♡</span><h3>Room for something lovely.</h3><p>Your bag is taking a little breather.</p><button class="text-link" type="button" data-action="close-cart">Explore the collection →</button></div>
       <div class="cart-footer" id="cart-footer">
         <div class="subtotal-row"><span>Subtotal</span><strong id="cart-subtotal">MK 0</strong></div>
-        <p>Delivery is calculated at checkout.</p>
-        <button class="button button-dark checkout-button" type="button" data-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
+        <p>Order requests are not payment. The store will confirm delivery and payment details.</p>
+        <button class="button button-dark checkout-button" type="button" data-action="checkout">Request an order <span aria-hidden="true">→</span></button>
         <button class="continue-shopping" type="button" data-action="close-cart">Keep looking</button>
       </div>
     </aside>
 
     <dialog class="quick-view" id="quick-view" aria-label="Product details"></dialog>
+    <dialog class="checkout-dialog" id="checkout-dialog" aria-labelledby="checkout-title">
+      <button class="icon-button checkout-close" type="button" aria-label="Close order request" data-action="close-checkout">×</button>
+      <div class="checkout-heading">
+        <p class="eyebrow">NO PAYMENT IS TAKEN ONLINE</p>
+        <h2 id="checkout-title">Request your order</h2>
+        <p>Share your details and Nthawi's Furniture will confirm availability, delivery, and payment with you.</p>
+      </div>
+      <form class="checkout-form" id="checkout-form">
+        <div class="form-row">
+          <label>Your name<input name="customerName" autocomplete="name" required minlength="2" maxlength="120" /></label>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" required minlength="5" maxlength="40" /></label>
+        </div>
+        <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+        <label>Delivery address<textarea name="deliveryAddress" autocomplete="street-address" rows="3" required minlength="8" maxlength="600"></textarea></label>
+        <label class="checkout-consent"><input name="privacyConsent" type="checkbox" required /><span>I agree that Nthawi's Furniture may use these details to respond to this order request.</span></label>
+        <label>Preferred payment method
+          <select name="paymentMethod" required>
+            <option value="manual">Please advise me</option>
+            <option value="cash_on_delivery">Cash on delivery</option>
+            <option value="airtel_money">Airtel Money (details confirmed by the store)</option>
+            <option value="tnm_mpamba">TNM Mpamba (details confirmed by the store)</option>
+            <option value="card">Card (payment not taken online)</option>
+          </select>
+        </label>
+        <p class="checkout-disclaimer">This sends an order request only. No card or mobile-money payment is processed on this site. A full privacy notice must be added before live order requests are enabled.</p>
+        <p class="checkout-error" id="checkout-error" role="alert" hidden></p>
+        <button class="button button-dark checkout-submit" id="checkout-submit" type="submit">Send order request <span aria-hidden="true">→</span></button>
+      </form>
+    </dialog>
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <script src="./backend-config.js"></script>
     <script src="./app.js" defer></script>
   </body>
 </html>

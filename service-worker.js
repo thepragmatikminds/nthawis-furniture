@@ -1,12 +1,16 @@
-const CACHE_NAME = "nthawis-furniture-v1";
+const CACHE_NAME = "nthawis-furniture-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./backend-config.js",
   "./data/products.json",
   "./manifest.webmanifest",
   "./assets/icon.svg",
+  "./admin.html",
+  "./admin.css",
+  "./admin.js",
 ];
 
 self.addEventListener("install", (event) => {
