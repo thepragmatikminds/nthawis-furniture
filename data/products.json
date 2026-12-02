@@ -1,0 +1,95 @@
+[
+  {
+    "id": "luna-lounge-chair",
+    "name": "Luna Lounge Chair",
+    "category": "Living room",
+    "price": 549000,
+    "rating": 4.8,
+    "reviewCount": 24,
+    "badge": "Bestseller",
+    "image": "https://images.unsplash.com/photo-1598300056393-4aac492f4344",
+    "imageAlt": "Deep green lounge chair in a calm living room",
+    "description": "Settle in. A sculptural silhouette, generous cushions, and warm wooden legs make the Luna an easy favourite for slow afternoons."
+  },
+  {
+    "id": "bondi-coffee-table",
+    "name": "Bondi Coffee Table",
+    "category": "Living room",
+    "price": 389000,
+    "rating": 4.7,
+    "reviewCount": 18,
+    "badge": "Made to gather",
+    "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0",
+    "imageAlt": "Round timber coffee table styled with a book and a small plant",
+    "description": "A grounding centrepiece for good company. The Bondi's natural finish and rounded edges bring a soft, considered feel to the room."
+  },
+  {
+    "id": "haven-sofa",
+    "name": "Haven Sofa",
+    "category": "Living room",
+    "price": 1499000,
+    "rating": 4.9,
+    "reviewCount": 32,
+    "badge": "New",
+    "image": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc",
+    "imageAlt": "Modern green sofa with plush cushions",
+    "description": "The just-one-more-chapter kind of sofa. Deep, supportive seats and a softly textured fabric make staying in feel like a plan."
+  },
+  {
+    "id": "aria-side-table",
+    "name": "Aria Side Table",
+    "category": "Living room",
+    "price": 229000,
+    "rating": 4.6,
+    "reviewCount": 12,
+    "image": "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6",
+    "imageAlt": "Minimal natural wood side table in a warm-toned interior",
+    "description": "A little space for your cup, your book, or nothing at all. The Aria keeps its lines simple and its company good."
+  },
+  {
+    "id": "solace-bed-frame",
+    "name": "Solace Bed Frame",
+    "category": "Bedroom",
+    "price": 1199000,
+    "rating": 4.9,
+    "reviewCount": 21,
+    "badge": "Customer favourite",
+    "image": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85",
+    "imageAlt": "Restful bedroom with natural wood furnishings and soft linens",
+    "description": "A calmer start and an easier end to the day. The Solace pairs a clean-lined frame with timeless, natural materials."
+  },
+  {
+    "id": "marlow-dining-chair",
+    "name": "Marlow Counter Stool",
+    "category": "Dining",
+    "price": 279000,
+    "rating": 4.7,
+    "reviewCount": 15,
+    "image": "https://images.unsplash.com/photo-1503602642458-232111445657",
+    "imageAlt": "Simple counter stool styled in a light-filled dining space",
+    "description": "A practical perch for a quiet breakfast or a long catch-up. The Marlow brings an easy, considered feel to the kitchen counter."
+  },
+  {
+    "id": "fieldwork-desk",
+    "name": "Fieldwork Desk",
+    "category": "Office",
+    "price": 799000,
+    "rating": 4.8,
+    "reviewCount": 9,
+    "badge": "Small-space friendly",
+    "image": "https://images.unsplash.com/photo-1497366754035-f200968a6e72",
+    "imageAlt": "Warm and welcoming home workspace with a wooden desk",
+    "description": "A clearer space to think. The Fieldwork keeps things quiet, practical, and lovely enough to leave out after you close the laptop."
+  },
+  {
+    "id": "oakwood-media-console",
+    "name": "Oakwood Media Console",
+    "category": "Living room",
+    "price": 929000,
+    "rating": 4.6,
+    "reviewCount": 11,
+    "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0",
+    "imageAlt": "Warm oak living room furniture in a thoughtfully styled space",
+    "description": "A little less clutter, a lot more character. The Oakwood offers considered storage and the warmth of natural timber."
+  }
+]

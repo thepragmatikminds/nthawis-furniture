@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <meta name="description" content="Thoughtful furniture for the moments that make a home. Discover Nthawi's Furniture." />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Nthawi's Furniture — Make room for living</title>
+  </head>
+  <body>
+    <div class="announcement">
+      <span>Thoughtful pieces. Made for real life.</span>
+      <span class="announcement-right">Find something for every corner of home <span aria-hidden="true">→</span></span>
+    </div>
+
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Nthawi's Furniture home">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">Nthawi's<small>FURNITURE &amp; HOME</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#shop">Shop</a>
+        <a href="#collections">Collections</a>
+        <a href="#our-story">Our story</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button search-toggle" type="button" aria-label="Search products" data-action="focus-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg>
+        </button>
+        <button class="icon-button favorite-link" type="button" aria-label="Show saved items" data-action="show-favorites">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 8.7c0 5-8.2 10.1-8.2 10.1S3.8 13.7 3.8 8.7a4.2 4.2 0 0 1 7.7-2.3 4.2 4.2 0 0 1 8.7 2.3Z"></path></svg>
+          <span class="action-count favorite-count" hidden>0</span>
+        </button>
+        <button class="icon-button cart-link" type="button" aria-label="Open shopping bag" data-action="open-cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8h15l1.2 12H3.3L4.5 8Z"></path><path d="M8 9V6a4 4 0 0 1 8 0v3"></path></svg>
+          <span class="action-count cart-count" hidden>0</span>
+        </button>
+        <button class="menu-toggle icon-button" type="button" aria-label="Open navigation" aria-expanded="false" data-action="toggle-menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <img class="hero-image" src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2000&q=85" alt="Calm, sunlit living room with warm wood furniture" fetchpriority="high" />
+        <div class="hero-shade"></div>
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow"><span></span> MADE FOR YOUR KIND OF HOME</p>
+          <h1 id="hero-title">Make room<br />for <em>living.</em></h1>
+          <p>Furniture for slow mornings, long conversations, and everything in between.</p>
+          <a class="button button-light" href="#shop">Explore the collection <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-note"><span class="hero-note-line"></span><span>THE EVERYDAY, ELEVATED</span><span>01 — 03</span></div>
+      </section>
+
+      <section class="benefits" aria-label="Shopping benefits">
+        <div><span class="benefit-icon">✳</span><span><strong>Considered design</strong><small>Pieces picked with purpose</small></span></div>
+        <span class="benefit-divider" aria-hidden="true"></span>
+        <div><span class="benefit-icon">⌂</span><span><strong>Made for living</strong><small>Comfort for every day</small></span></div>
+        <span class="benefit-divider" aria-hidden="true"></span>
+        <div><span class="benefit-icon">♡</span><span><strong>Find your feeling</strong><small>Pieces for every room</small></span></div>
+      </section>
+
+      <section class="shop-section" id="shop">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">FIND YOUR FEEL</p>
+            <h2>Make yourself <em>at home.</em></h2>
+          </div>
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg>
+            <input id="product-search" type="search" placeholder="Find your next favourite..." autocomplete="off" />
+            <kbd>⌘ K</kbd>
+          </label>
+        </div>
+        <div class="collection-row" id="collections">
+          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Furniture categories"></div>
+          <label class="sort-select">Sort by
+            <select id="sort-products" aria-label="Sort products">
+              <option value="featured">Featured</option>
+              <option value="price-low">Price: low to high</option>
+              <option value="price-high">Price: high to low</option>
+              <option value="rating">Top rated</option>
+            </select>
+          </label>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite">
+          <p class="loading-message">Gathering a few good things for your home...</p>
+        </div>
+      </section>
+
+      <section class="story" id="our-story">
+        <div class="story-photo">
+          <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1000&q=85" alt="A thoughtful mix of natural textures and carefully chosen home pieces" loading="lazy" />
+          <span class="story-stamp">MADE FOR<br />SLOW LIVING</span>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">A LITTLE ABOUT US</p>
+          <h2>Home isn't a look.<br />It's a <em>feeling.</em></h2>
+          <p>We believe the best rooms aren't just put together — they're lived in. Nthawi's is here to help you find thoughtful, lasting pieces that feel like they belong to you.</p>
+          <a class="text-link" href="#footer">A little more about Nthawi's <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section class="newsletter">
+        <div><p class="eyebrow">A NOTE FROM US</p><h2>Good things, <em>occasionally.</em></h2><p>New pieces, fresh inspiration, and a little something for your home.</p></div>
+        <form id="newsletter-form" class="newsletter-form">
+          <label class="visually-hidden" for="newsletter-email">Your email address</label>
+          <input id="newsletter-email" type="email" placeholder="Your email address" required />
+          <button class="button button-dark" type="submit">Keep me in the loop <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+    </main>
+
+    <footer id="footer">
+      <a class="brand footer-brand" href="#" aria-label="Nthawi's Furniture home">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">Nthawi's<small>FURNITURE &amp; HOME</small></span>
+      </a>
+      <p>Make room for living.</p>
+      <div class="footer-meta"><span>© <span id="current-year"></span> Nthawi's Furniture</span><span>Thoughtfully made. Always.</span></div>
+    </footer>
+
+    <div class="overlay" id="overlay" hidden></div>
+    <aside class="cart-drawer" id="cart-drawer" aria-label="Your shopping bag" aria-hidden="true">
+      <div class="drawer-header"><div><p class="eyebrow">A GOOD CHOICE</p><h2>Your bag <span id="drawer-item-count">(0)</span></h2></div><button class="icon-button close-drawer" type="button" aria-label="Close bag" data-action="close-cart">×</button></div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="cart-empty" id="cart-empty"><span>♡</span><h3>Room for something lovely.</h3><p>Your bag is taking a little breather.</p><button class="text-link" type="button" data-action="close-cart">Explore the collection →</button></div>
+      <div class="cart-footer" id="cart-footer">
+        <div class="subtotal-row"><span>Subtotal</span><strong id="cart-subtotal">MK 0</strong></div>
+        <p>Delivery is calculated at checkout.</p>
+        <button class="button button-dark checkout-button" type="button" data-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
+        <button class="continue-shopping" type="button" data-action="close-cart">Keep looking</button>
+      </div>
+    </aside>
+
+    <dialog class="quick-view" id="quick-view" aria-label="Product details"></dialog>
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
