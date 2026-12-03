@@ -51,6 +51,8 @@ Checkout currently submits an **order request only**. Cash on delivery, Airtel M
 
 The demo mode disables order submission. Before switching it off, replace sample products with real prices and stock, publish the store's contact, delivery, returns, and privacy information, and confirm the customer-data retention process. Order requests contain names, phone numbers, email addresses, and delivery addresses; keep production database access restricted.
 
+The customer-facing delivery, returns, and privacy terms are published in [`policies.html`](./policies.html). Review them against applicable local requirements and confirm the store's operational practices before enabling live order requests.
+
 ## Shared catalogue for other clients
 
 The storefront reads [`data/products.json`](./data/products.json) in demo mode and the Supabase REST API when configured for live use. Future Android, iOS, and Windows clients can use the same Supabase project and public product API. The browser's demo favorites and bag are device-local; persistent customer accounts and cross-device carts are not implemented.

@@ -138,6 +138,17 @@ footer > p { margin: 7px 0 0; color: var(--muted); font-family: var(--serif); fo
 .footer-contact { display: flex; flex-direction: column; gap: 7px; justify-self: end; color: var(--muted); font-size: 10px; font-style: normal; text-align: right; }
 .footer-contact a { color: inherit; }
 .footer-meta { grid-column: 1/-1; align-self: end; padding-top: 30px; display: flex; justify-content: space-between; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.policy-page { max-width: 900px; margin: 0 auto; padding: 64px 24px 88px; }
+.policy-page > .eyebrow { margin-bottom: 12px; }
+.policy-page h1 { margin: 0 0 15px; font-family: var(--serif); font-size: clamp(36px, 5vw, 56px); font-weight: 500; letter-spacing: -.04em; }
+.policy-intro { max-width: 720px; margin-bottom: 34px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.policy-card { margin-top: 20px; padding: 28px clamp(20px, 4vw, 42px); background: var(--white); border: 1px solid var(--line); scroll-margin-top: 24px; }
+.policy-card h2 { margin: 0 0 15px; font-family: var(--serif); font-size: 25px; font-weight: 500; }
+.policy-card h3 { margin: 22px 0 8px; font-size: 12px; }
+.policy-card p, .policy-card li { color: #62665e; font-size: 12px; line-height: 1.8; }
+.policy-card ul { padding-left: 19px; }
+.policy-card a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.policy-updated { margin-top: 28px; color: var(--muted); font-size: 10px; }
 
 .overlay { position: fixed; inset: 0; z-index: 39; background: rgba(21,27,23,.4); opacity: 0; transition: opacity .25s; }
 .overlay.visible { opacity: 1; }
@@ -277,6 +288,7 @@ footer > p { margin: 7px 0 0; color: var(--muted); font-family: var(--serif); fo
   footer > p { grid-column: 2; grid-row: 1; margin-top: 8px; font-size: 14px; }
   .footer-contact { grid-column: 1/-1; justify-self: start; padding-top: 18px; text-align: left; }
   .footer-meta { padding-top: 22px; font-size: 8px; }
+  .policy-page { padding: 46px 20px 64px; }
   .quick-view-content { grid-template-columns: 1fr; }
   .quick-view-image { min-height: 0; height: 250px; }
   .quick-view-copy { padding: 24px; }
