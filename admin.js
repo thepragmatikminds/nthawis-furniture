@@ -49,6 +49,14 @@ function formatPrice(amount) {
   return `MK ${new Intl.NumberFormat("en-MW", { maximumFractionDigits: 0 }).format(Number(amount))}`;
 }
 
+function productIdSlug(value) {
+  return value.trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+}
+
 async function request(path, options = {}, token = session?.access_token) {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -284,8 +292,15 @@ ui.productForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = ui.productForm.elements;
   const originalId = form.originalId.value;
+  const productId = productIdSlug(form.id.value);
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(productId)) {
+    setMessage(ui.dashboardMessage, "Enter a product ID with letters or numbers, for example Chinese Bed.", true);
+    form.id.focus();
+    return;
+  }
+  form.id.value = productId;
   const product = {
-    id: form.id.value.trim(),
+    id: productId,
     name: form.name.value.trim(),
     category: form.category.value.trim(),
     price_mwk: Number(form.priceMwk.value),
