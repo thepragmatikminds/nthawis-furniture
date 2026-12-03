@@ -18,11 +18,13 @@ supabase link --project-ref YOUR_PROJECT_REF
 supabase db push
 ```
 
-Set the order-request hashing secret and allowed browser origins, then deploy the Edge Function:
+Set the order-request hashing secret and allowed browser origins, apply the database migrations, then deploy the order Edge Functions:
 
 ```text
 supabase secrets set ORDER_HASH_SALT=YOUR_LONG_RANDOM_SECRET ALLOWED_ORIGINS=https://thepragmatikminds.github.io,http://localhost:8765,http://127.0.0.1:8765,capacitor://localhost
+supabase db push
 supabase functions deploy create-order
+supabase functions deploy notify-order-confirmed
 ```
 
 Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. **Never put the service-role key in browser code or commit it.**
@@ -46,6 +48,24 @@ where id = (
 Replace the example email. Admins sign in at `/admin.html` to maintain the catalogue and update order statuses. Product/order access is protected by Supabase Auth and row-level security.
 
 Admins can filter the catalogue by visible or hidden items, edit visibility, and delete products with no order history. Products referenced by past orders are protected from deletion; hide them instead to remove them from the storefront without changing order records.
+
+## Order-confirmation notifications
+
+Checkout customers can optionally opt into email, SMS, WhatsApp, or any combination. The admin dashboard sends only the selected channels when an order is changed to **Confirmed**. Provider acceptance and failures are recorded; admins can retry failed or not-yet-sent channels. A channel marked accepted is not intentionally sent again. Provider acceptance does not guarantee delivery to the customer's inbox or phone.
+
+The notification function uses SendGrid for email and Twilio for SMS and WhatsApp. Before enabling live notifications:
+
+1. Create a SendGrid account and verify the sender address. A domain you own with SendGrid domain authentication is recommended; personal Gmail senders may have reduced deliverability.
+2. Create a Twilio account and verify that it can deliver SMS to Malawi. Add a WhatsApp Business sender and get an order-confirmation template approved. WhatsApp messages require the customer's explicit opt-in and an approved template.
+3. Store these values in Supabase **Project Settings → Edge Functions → Secrets**, never in browser code or Git:
+   - `SENDGRID_API_KEY` and `NOTIFICATION_FROM_EMAIL` (verified SendGrid sender)
+   - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_SMS_FROM`
+   - `TWILIO_WHATSAPP_FROM` and `TWILIO_WHATSAPP_CONTENT_SID` (approved template Content SID)
+4. Apply migrations and deploy both functions using the commands above. Test with your own opted-in contact details before relying on live delivery.
+
+The WhatsApp template uses two variables: customer name (`{{1}}`) and order number (`{{2}}`). Suggested approved template text: “Hello {{1}}, your Nthawi's Furniture order #{{2}} has been confirmed. For delivery details, contact 0993770092 or nthawisfurniture@gmail.com.”
+
+Email, SMS, and WhatsApp are external services and delivery is not guaranteed. If a provider is not configured or a send fails, the admin dashboard displays the failure and offers a retry; the store should still follow up directly. Never ask customers to share verification codes in a notification.
 
 ## Checkout and customer data
 

@@ -2,3 +2,6 @@ project_id = "nthawis-furniture"
 
 [functions.create-order]
 verify_jwt = false
+
+[functions.notify-order-confirmed]
+verify_jwt = true

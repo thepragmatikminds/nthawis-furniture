@@ -309,6 +309,7 @@ async function submitOrder(event) {
     deliveryAddress: formData.get("deliveryAddress"),
     paymentMethod: formData.get("paymentMethod"),
     privacyConsent: formData.get("privacyConsent") === "on",
+    notificationChannels: formData.getAll("notificationChannels"),
     items: cartItems.map(([productId, quantity]) => ({ productId, quantity })),
   };
 
@@ -348,7 +349,7 @@ async function submitOrder(event) {
     elements.checkoutForm.reset();
     delete elements.checkoutForm.dataset.requestKey;
     closeCheckout();
-    showToast(orderNumber ? `Request #${orderNumber} sent. The store will contact you to confirm.` : "Request received. The store will contact you to confirm.");
+    showToast(`${orderNumber ? `Request #${orderNumber} sent.` : "Request received."} The store will contact you to confirm.`);
   } catch (error) {
     elements.checkoutError.textContent = error instanceof Error ? error.message : "We couldn't send your order request. Please try again.";
     elements.checkoutError.hidden = false;

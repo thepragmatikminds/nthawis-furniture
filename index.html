@@ -169,6 +169,13 @@
         </div>
         <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
         <label>Delivery address<textarea name="deliveryAddress" autocomplete="street-address" rows="3" required minlength="8" maxlength="600"></textarea></label>
+        <fieldset class="notification-options">
+          <legend>Order confirmation updates (optional)</legend>
+          <p>Choose how you would like to be notified after the store confirms your order. Only channels you select will be used.</p>
+          <label><input name="notificationChannels" type="checkbox" value="email" /><span>Email</span></label>
+          <label><input name="notificationChannels" type="checkbox" value="sms" /><span>SMS text message</span></label>
+          <label><input name="notificationChannels" type="checkbox" value="whatsapp" /><span>WhatsApp message</span></label>
+        </fieldset>
         <label class="checkout-consent"><input name="privacyConsent" type="checkbox" required /><span>I agree that Nthawi's Furniture may use these details to respond to this order request and have read the <a href="./policies.html#privacy" target="_blank" rel="noopener noreferrer">privacy notice</a>.</span></label>
         <label>Preferred payment method
           <select name="paymentMethod" required>

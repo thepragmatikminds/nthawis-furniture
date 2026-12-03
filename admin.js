@@ -177,6 +177,39 @@ function buildOrderCard(order) {
   const date = document.createElement("p");
   date.textContent = new Date(order.created_at).toLocaleString();
   summary.append(title, details, address, total, date);
+  const notificationChannels = Array.isArray(order.notification_channels)
+    ? order.notification_channels
+    : [];
+  const deliveries = Array.isArray(order.order_notification_deliveries)
+    ? order.order_notification_deliveries
+    : [];
+  if (notificationChannels.length) {
+    const notificationSummary = document.createElement("p");
+    notificationSummary.className = "order-notification-summary";
+    notificationSummary.textContent = `Customer opted into: ${notificationChannels.join(", ")}.`;
+    summary.append(notificationSummary);
+    const hasUnsentChannel = notificationChannels.some((channel) => (
+      !deliveries.some((delivery) => delivery.channel === channel && delivery.status === "sent")
+    ));
+    if (["confirmed", "processing", "completed"].includes(order.status) && hasUnsentChannel) {
+      const retry = document.createElement("button");
+      retry.className = "button-outline";
+      retry.type = "button";
+      retry.textContent = deliveries.some((delivery) => delivery.status === "failed")
+        ? "Retry failed notifications"
+        : "Send confirmation notifications";
+      retry.dataset.action = "retry-order-notifications";
+      retry.dataset.id = order.id;
+      summary.append(retry);
+    }
+    for (const delivery of deliveries) {
+      const result = document.createElement("small");
+      result.className = `order-notification-result is-${delivery.status}`;
+      const deliveryStatus = delivery.status === "sent" ? "accepted by provider" : delivery.status;
+      result.textContent = `${delivery.channel}: ${deliveryStatus}${delivery.last_error ? ` — ${delivery.last_error}` : ""}`;
+      summary.append(result);
+    }
+  }
 
   const status = document.createElement("select");
   status.setAttribute("aria-label", `Status for order ${order.order_number}`);
@@ -212,7 +245,7 @@ function buildOrderCard(order) {
 
 async function loadOrders() {
   const orders = await request(
-    "/rest/v1/orders?select=id,order_number,status,payment_method,customer_name,email,phone,delivery_address,total_mwk,created_at,order_items(product_name,quantity,line_total_mwk)&order=created_at.desc&limit=100",
+    "/rest/v1/orders?select=id,order_number,status,payment_method,customer_name,email,phone,delivery_address,total_mwk,created_at,notification_channels,order_items(product_name,quantity,line_total_mwk),order_notification_deliveries(channel,status,attempt_count,last_error)&order=created_at.desc&limit=100",
   );
   ui.ordersList.replaceChildren();
   if (!orders.length) {
@@ -395,17 +428,110 @@ ui.ordersList.addEventListener("change", async (event) => {
   if (!select) return;
   select.disabled = true;
   try {
-    await request(`/rest/v1/orders?id=eq.${encodeURIComponent(select.dataset.id)}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ status: select.value }),
-    });
-    showToast("Order status updated.");
-  } catch (error) {
-    setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not update the order.", true);
-    await loadOrders();
+    const newStatus = select.value;
+    const orderId = select.dataset.id;
+    try {
+      await request(`/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+    } catch (error) {
+      setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not update the order.", true);
+      try {
+        await loadOrders();
+      } catch (refreshError) {
+        console.error("Could not refresh orders after a failed status update:", refreshError);
+      }
+      return;
+    }
+
+    if (newStatus === "confirmed") {
+      try {
+        const result = await triggerOrderNotifications(orderId);
+        const failed = result.results.filter((delivery) => delivery.status === "failed").length;
+        const sent = result.results.filter((delivery) => delivery.status === "sent").length;
+        if (failed) {
+          setMessage(ui.dashboardMessage, `Order confirmed. ${failed} notification${failed === 1 ? "" : "s"} failed; review the delivery status and retry from the order card.`, true);
+        } else {
+          const message = sent
+            ? `Order confirmed; ${sent} notification${sent === 1 ? "" : "s"} accepted by the provider.`
+            : result.results.length
+              ? "Order confirmed. Notifications were already sent or are being processed."
+              : "Order confirmed. No notification channels were selected.";
+          showToast(message);
+        }
+      } catch (error) {
+        setMessage(
+          ui.dashboardMessage,
+          `Order confirmed, but notification processing failed: ${error instanceof Error ? error.message : "unknown error"}`,
+          true,
+        );
+      }
+    } else {
+      showToast("Order status updated.");
+    }
+
+    try {
+      await loadOrders();
+    } catch (error) {
+      setMessage(
+        ui.dashboardMessage,
+        `Order status was updated, but the order list could not be refreshed: ${error instanceof Error ? error.message : "unknown error"}`,
+        true,
+      );
+    }
   } finally {
     select.disabled = false;
+  }
+});
+
+async function triggerOrderNotifications(orderId) {
+  if (!session?.access_token) throw new Error("Please sign in again before sending notifications.");
+  const response = await fetch(`${API_URL}/functions/v1/notify-order-confirmed`, {
+    method: "POST",
+    headers: {
+      apikey: API_KEY,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ orderId }),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(result?.error || "Could not send order confirmation notifications.");
+  }
+  return result;
+}
+
+ui.ordersList.addEventListener("click", async (event) => {
+  const retry = event.target.closest('[data-action="retry-order-notifications"]');
+  if (!retry) return;
+  retry.disabled = true;
+  try {
+    const result = await triggerOrderNotifications(retry.dataset.id);
+    const failed = result.results.filter((delivery) => delivery.status === "failed").length;
+    const sent = result.results.filter((delivery) => delivery.status === "sent").length;
+    if (failed) {
+      setMessage(ui.dashboardMessage, `${failed} notification${failed === 1 ? "" : "s"} still failed. Check provider setup and retry again.`, true);
+    } else if (sent) {
+      showToast(`${sent} notification${sent === 1 ? "" : "s"} accepted by the provider.`);
+    } else {
+      showToast("Notifications were already sent or are currently being processed.");
+    }
+    try {
+      await loadOrders();
+    } catch (error) {
+      setMessage(
+        ui.dashboardMessage,
+        `The notification attempt completed, but the delivery status could not be refreshed: ${error instanceof Error ? error.message : "unknown error"}`,
+        true,
+      );
+    }
+  } catch (error) {
+    setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not retry notifications.", true);
+  } finally {
+    retry.disabled = false;
   }
 });
 

@@ -7,6 +7,7 @@ const allowedMethods = new Set([
   "tnm_mpamba",
   "card",
 ]);
+const allowedNotificationChannels = new Set(["email", "sms", "whatsapp"]);
 
 const allowedOrigins = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ??
@@ -69,12 +70,16 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "The order request is too large." }, 413, headers);
   }
 
-  let body: Record<string, unknown>;
+  let parsedBody: unknown;
   try {
-    body = JSON.parse(rawBody);
+    parsedBody = JSON.parse(rawBody);
   } catch {
     return jsonResponse({ error: "The order request is not valid JSON." }, 400, headers);
   }
+  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
+    return jsonResponse({ error: "The order request must be a JSON object." }, 400, headers);
+  }
+  const body = parsedBody as Record<string, unknown>;
 
   const customerName = typeof body.customerName === "string" ? body.customerName.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -84,6 +89,9 @@ Deno.serve(async (request: Request) => {
   const requestKey = typeof body.requestKey === "string" ? body.requestKey : "";
   const privacyConsent = body.privacyConsent === true;
   const items = body.items;
+  const notificationChannels = body.notificationChannels === undefined
+    ? []
+    : body.notificationChannels;
 
   if (
     customerName.length < 2 || customerName.length > 120 ||
@@ -93,7 +101,10 @@ Deno.serve(async (request: Request) => {
     !allowedMethods.has(paymentMethod) ||
     !privacyConsent ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey) ||
-    !Array.isArray(items) || items.length < 1 || items.length > 20
+    !Array.isArray(items) || items.length < 1 || items.length > 20 ||
+    !Array.isArray(notificationChannels) || notificationChannels.length > allowedNotificationChannels.size ||
+    new Set(notificationChannels).size !== notificationChannels.length ||
+    !notificationChannels.every((channel) => typeof channel === "string" && allowedNotificationChannels.has(channel))
   ) {
     return jsonResponse({ error: "Check the contact details and order items, then try again." }, 400, headers);
   }
@@ -131,7 +142,7 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data, error } = await supabase.rpc("create_order_request", {
+  const { data, error } = await supabase.rpc("create_order_request_with_notifications", {
     p_request_key: requestKey,
     p_ip_hash: ipHash,
     p_email_hash: emailHash,
@@ -142,6 +153,7 @@ Deno.serve(async (request: Request) => {
     p_payment_method: paymentMethod,
     p_privacy_consent: privacyConsent,
     p_items: normalizedItems,
+    p_notification_channels: notificationChannels,
   });
 
   if (error) {
