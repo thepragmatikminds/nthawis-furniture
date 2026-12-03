@@ -3,6 +3,7 @@ const API_URL = typeof CONFIG.supabaseUrl === "string" ? CONFIG.supabaseUrl.repl
 const API_KEY = typeof CONFIG.supabaseAnonKey === "string" ? CONFIG.supabaseAnonKey : "";
 const SESSION_KEY = "nthawis-admin-session";
 const session = readSession();
+let catalogueProducts = [];
 
 const ui = {
   login: document.querySelector("#admin-login"),
@@ -11,6 +12,7 @@ const ui = {
   loginMessage: document.querySelector("#login-message"),
   dashboardMessage: document.querySelector("#dashboard-message"),
   productsBody: document.querySelector("#products-body"),
+  catalogueFilter: document.querySelector("#product-visibility-filter"),
   ordersList: document.querySelector("#orders-list"),
   productForm: document.querySelector("#product-form"),
   productTable: document.querySelector("#products-body"),
@@ -70,7 +72,9 @@ async function request(path, options = {}, token = session?.access_token) {
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const message = body?.message || body?.msg || body?.error_description || "The server rejected the request.";
-    throw new Error(message);
+    const error = new Error(message);
+    error.code = body?.code;
+    throw error;
   }
   return body;
 }
@@ -86,16 +90,20 @@ async function checkAdmin(accessToken, userId) {
   }
 }
 
-async function loadProducts() {
-  const products = await request(
-    "/rest/v1/products?select=id,name,category,price_mwk,stock_on_hand,is_active&order=created_at.desc",
-  );
+function renderAdminProducts() {
+  const filter = ui.catalogueFilter.value;
+  const products = catalogueProducts.filter((product) => (
+    filter === "all" || (filter === "visible" ? product.is_active : !product.is_active)
+  ));
   ui.productsBody.replaceChildren();
   if (!products.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 5;
-    cell.textContent = "No products yet. Add the first piece above.";
+    cell.className = "admin-empty-row";
+    cell.textContent = catalogueProducts.length
+      ? `No ${filter === "visible" ? "visible" : "hidden"} products.`
+      : "No products yet. Add the first piece above.";
     row.append(cell);
     ui.productsBody.append(row);
     return;
@@ -120,9 +128,35 @@ async function loadProducts() {
     edit.textContent = "Edit";
     edit.dataset.action = "edit-product";
     edit.dataset.id = product.id;
-    actionCell.append(edit);
+    const actions = document.createElement("div");
+    actions.className = "admin-product-actions";
+    actions.append(edit);
+    const remove = document.createElement("button");
+    remove.className = "button-delete";
+    remove.type = "button";
+    remove.textContent = "Delete";
+    remove.dataset.action = "delete-product";
+    remove.dataset.id = product.id;
+    remove.dataset.name = product.name;
+    remove.setAttribute("aria-label", `Delete ${product.name}`);
+    actions.append(remove);
+    actionCell.replaceChildren(actions);
     row.append(actionCell);
     ui.productsBody.append(row);
+  }
+}
+
+async function loadProducts() {
+  try {
+    const products = await request(
+      "/rest/v1/products?select=id,name,category,price_mwk,stock_on_hand,is_active&order=created_at.desc",
+    );
+    catalogueProducts = products;
+    renderAdminProducts();
+    return true;
+  } catch (error) {
+    setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not load products.", true);
+    return false;
   }
 }
 
@@ -261,6 +295,29 @@ document.querySelector("#refresh-orders").addEventListener("click", loadDashboar
 document.querySelector("#admin-logout").addEventListener("click", signOut);
 
 ui.productTable.addEventListener("click", async (event) => {
+  const deleteButton = event.target.closest('[data-action="delete-product"]');
+  if (deleteButton) {
+    const productId = deleteButton.dataset.id;
+    const productName = deleteButton.dataset.name;
+    if (!window.confirm(`Permanently delete "${productName}"? If it has order history, it cannot be deleted; hide it instead.`)) return;
+    deleteButton.disabled = true;
+    try {
+      await request(`/rest/v1/products?id=eq.${encodeURIComponent(productId)}`, {
+        method: "DELETE",
+        headers: { Prefer: "return=minimal" },
+      });
+      if (await loadProducts()) showToast("Product deleted.");
+    } catch (error) {
+      const message = error?.code === "23503"
+        ? "This product has order history and cannot be deleted. Hide it instead."
+        : error instanceof Error ? error.message : "Could not delete the product.";
+      setMessage(ui.dashboardMessage, message, true);
+    } finally {
+      deleteButton.disabled = false;
+    }
+    return;
+  }
+
   const button = event.target.closest('[data-action="edit-product"]');
   if (!button) return;
   try {
@@ -287,6 +344,7 @@ ui.productTable.addEventListener("click", async (event) => {
     setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not load the product.", true);
   }
 });
+ui.catalogueFilter.addEventListener("change", renderAdminProducts);
 
 ui.productForm.addEventListener("submit", async (event) => {
   event.preventDefault();

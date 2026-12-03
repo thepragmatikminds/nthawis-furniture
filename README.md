@@ -45,6 +45,8 @@ where id = (
 
 Replace the example email. Admins sign in at `/admin.html` to maintain the catalogue and update order statuses. Product/order access is protected by Supabase Auth and row-level security.
 
+Admins can filter the catalogue by visible or hidden items, edit visibility, and delete products with no order history. Products referenced by past orders are protected from deletion; hide them instead to remove them from the storefront without changing order records.
+
 ## Checkout and customer data
 
 Checkout currently submits an **order request only**. Cash on delivery, Airtel Money, TNM Mpamba, card, and “please advise me” are recorded as preferences for the store to confirm. No payment is charged or automated. Gateway integrations require separate provider accounts and credentials and are not implemented.

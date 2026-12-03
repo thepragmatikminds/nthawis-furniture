@@ -178,6 +178,9 @@ footer > p { margin: 7px 0 0; color: var(--muted); font-family: var(--serif); fo
 .subtotal-row { display: flex; justify-content: space-between; font-size: 12px; }
 .subtotal-row strong { font-size: 13px; }
 .checkout-button { width: 100%; justify-content: space-between; }
+.clear-cart { width: 100%; margin-top: 12px; padding: 6px; border: 0; background: transparent; color: #8a4c40; cursor: pointer; font-size: 10px; }
+.clear-cart:hover { text-decoration: underline; text-underline-offset: 3px; }
+.clear-cart[hidden] { display: none; }
 .continue-shopping { width: 100%; margin-top: 12px; padding: 6px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 10px; }
 .cart-footer.is-empty, .cart-empty[hidden], .cart-items:empty { display: none; }
 .cart-footer.is-empty { border: 0; }

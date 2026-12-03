@@ -42,7 +42,16 @@
         <section class="admin-card">
           <div class="admin-section-heading">
             <div><p class="eyebrow">CATALOGUE</p><h2>Products &amp; stock</h2></div>
-            <button class="button button-outline" id="new-product" type="button">Add a piece <span aria-hidden="true">+</span></button>
+            <div class="admin-catalogue-actions">
+              <label class="catalogue-filter">Show
+                <select id="product-visibility-filter" aria-label="Filter products by visibility">
+                  <option value="all">All products</option>
+                  <option value="visible">Visible</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+              </label>
+              <button class="button button-outline" id="new-product" type="button">Add a piece <span aria-hidden="true">+</span></button>
+            </div>
           </div>
           <form id="product-form" class="product-form" hidden>
             <input name="originalId" type="hidden" />
@@ -65,7 +74,7 @@
           </form>
           <div class="admin-table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Piece</th><th>Price</th><th>Stock</th><th>Visibility</th><th></th></tr></thead>
+              <thead><tr><th>Piece</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Actions</th></tr></thead>
               <tbody id="products-body"><tr><td colspan="5">Loading products…</td></tr></tbody>
             </table>
           </div>

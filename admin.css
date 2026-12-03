@@ -15,6 +15,9 @@
 .admin-help { margin: 18px 0 0; font-size: 9px !important; }
 .admin-title-row, .admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .admin-section-heading { margin-bottom: 22px; }
+.admin-catalogue-actions { display: flex; align-items: center; gap: 12px; }
+.catalogue-filter { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; }
+.catalogue-filter select { min-height: 38px; padding: 0 9px; border: 1px solid #d6d7ce; background: transparent; color: var(--ink); font-size: 10px; }
 .admin-section-heading .eyebrow { margin-bottom: 6px; }
 .admin-section-heading h2 { font-size: 25px; }
 .admin-dashboard[hidden], .product-form[hidden], .admin-login[hidden] { display: none; }
@@ -35,6 +38,10 @@
 .admin-table th { color: var(--muted); font-size: 8px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
 .admin-table td:first-child { font-family: var(--serif); font-size: 13px; }
 .admin-table .button-outline { min-height: 31px; padding: 0 10px; font-size: 9px; }
+.admin-product-actions { display: flex; align-items: center; gap: 6px; }
+.admin-table .button-delete { min-height: 31px; padding: 0 10px; border: 1px solid #e4c9c2; background: transparent; color: #853c32; cursor: pointer; font-size: 9px; font-weight: 600; }
+.admin-table .button-delete:hover { background: #f5e5e1; }
+.admin-empty-row { padding: 20px 10px !important; color: var(--muted); font-family: var(--sans) !important; font-size: 11px !important; }
 .orders-list { display: grid; gap: 12px; }
 .orders-empty, .orders-list > p { padding: 20px 0; color: var(--muted); font-size: 11px; }
 .order-card { padding: 17px; border: 1px solid var(--line); }
@@ -52,6 +59,7 @@
   .admin-card { padding: 19px 15px; }
   .admin-title-row, .admin-section-heading { align-items: flex-start; }
   .admin-section-heading { flex-direction: column; }
+  .admin-catalogue-actions { width: 100%; flex-wrap: wrap; justify-content: space-between; }
   .admin-form-grid { grid-template-columns: 1fr; }
   .admin-form-grid label:last-child { grid-column: auto; }
   .admin-table th, .admin-table td { padding: 10px 7px; white-space: nowrap; }

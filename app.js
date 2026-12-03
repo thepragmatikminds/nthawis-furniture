@@ -34,6 +34,7 @@ const elements = {
   cartItems: document.querySelector("#cart-items"),
   cartEmpty: document.querySelector("#cart-empty"),
   cartFooter: document.querySelector("#cart-footer"),
+  clearCart: document.querySelector(".clear-cart"),
   cartCount: document.querySelector(".cart-count"),
   favoriteCount: document.querySelector(".favorite-count"),
   drawerItemCount: document.querySelector("#drawer-item-count"),
@@ -153,6 +154,7 @@ function renderCart() {
   elements.subtotal.textContent = formatPrice(total);
   elements.cartEmpty.hidden = items.length > 0;
   elements.cartFooter.classList.toggle("is-empty", items.length === 0);
+  elements.clearCart.hidden = items.length === 0;
   elements.cartItems.innerHTML = items.map(({ product, quantity }) => `
     <article class="cart-item">
       <img src="${escapeHtml(imageUrl(product, 180))}" alt="" />
@@ -174,6 +176,22 @@ function renderCart() {
 function persistState() {
   localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(state.cart));
   localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites));
+}
+
+function reconcileCartWithProducts() {
+  let changed = false;
+  for (const [id, quantity] of Object.entries(state.cart)) {
+    const product = state.products.find((item) => item.id === id);
+    if (!product || product.stockOnHand === 0) {
+      delete state.cart[id];
+      changed = true;
+    } else if (Number.isInteger(product.stockOnHand) && quantity > product.stockOnHand) {
+      state.cart[id] = product.stockOnHand;
+      changed = true;
+    }
+  }
+  if (changed) persistState();
+  return changed;
 }
 
 function showToast(message) {
@@ -252,7 +270,7 @@ function openCheckout() {
     showToast("This preview uses sample products. Order requests are not active yet.");
     return;
   }
-  if (!Object.keys(state.cart).length) return;
+  if (!state.products.some((product) => (state.cart[product.id] || 0) > 0)) return;
   elements.checkoutError.hidden = true;
   elements.checkoutError.textContent = "";
   elements.checkoutDialog.showModal();
@@ -270,6 +288,16 @@ async function submitOrder(event) {
     return;
   }
 
+  reconcileCartWithProducts();
+  renderCart();
+  const cartItems = Object.entries(state.cart)
+    .filter(([id, quantity]) => quantity > 0 && state.products.some((product) => product.id === id));
+  if (!cartItems.length) {
+    elements.checkoutError.textContent = "Your bag is empty. Add an available product before requesting an order.";
+    elements.checkoutError.hidden = false;
+    return;
+  }
+
   const formData = new FormData(elements.checkoutForm);
   const requestKey = elements.checkoutForm.dataset.requestKey || crypto.randomUUID();
   elements.checkoutForm.dataset.requestKey = requestKey;
@@ -281,7 +309,7 @@ async function submitOrder(event) {
     deliveryAddress: formData.get("deliveryAddress"),
     paymentMethod: formData.get("paymentMethod"),
     privacyConsent: formData.get("privacyConsent") === "on",
-    items: Object.entries(state.cart).map(([productId, quantity]) => ({ productId, quantity })),
+    items: cartItems.map(([productId, quantity]) => ({ productId, quantity })),
   };
 
   elements.checkoutSubmit.disabled = true;
@@ -297,7 +325,21 @@ async function submitOrder(event) {
       body: JSON.stringify(payload),
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "We couldn't send your order request.");
+    if (!response.ok) {
+      const availabilityErrors = new Set([
+        "One or more items are no longer available.",
+        "One or more items are no longer available in that quantity.",
+      ]);
+      if (response.status === 409 && availabilityErrors.has(result.error)) {
+        const refreshed = await loadProducts();
+        if (refreshed) {
+          elements.checkoutError.textContent = "The catalogue changed while you were checking out. Your bag has been refreshed; review it before trying again.";
+          elements.checkoutError.hidden = false;
+          return;
+        }
+      }
+      throw new Error(result.error || "We couldn't send your order request.");
+    }
 
     const orderNumber = result.order && result.order.orderNumber;
     state.cart = {};
@@ -359,6 +401,11 @@ function handleAction(event) {
     else state.cart[id] = next;
     persistState();
     renderCart();
+  } else if (action === "clear-cart") {
+    state.cart = {};
+    persistState();
+    renderCart();
+    showToast("Your bag has been cleared.");
   } else if (action === "close-quick-view") {
     elements.quickView.close();
   } else if (action === "close-checkout") {
@@ -394,14 +441,18 @@ async function loadProducts() {
         description: row.description,
       }))
       : rows;
+    const cartChanged = reconcileCartWithProducts();
     elements.demoBanner.hidden = !DEMO_MODE;
     renderTabs();
     renderProducts();
     renderCart();
+    if (cartChanged) showToast("Unavailable items were removed from your bag.");
+    return true;
   } catch (error) {
     elements.demoBanner.hidden = !DEMO_MODE;
     elements.grid.innerHTML = `<p class="empty-results">We couldn't load the collection right now. Please try again later.</p>`;
     console.error("Unable to load the Nthawi's product catalog:", error);
+    return false;
   }
 }
 

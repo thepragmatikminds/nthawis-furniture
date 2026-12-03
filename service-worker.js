@@ -1,4 +1,4 @@
-const CACHE_NAME = "nthawis-furniture-v4";
+const CACHE_NAME = "nthawis-furniture-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
