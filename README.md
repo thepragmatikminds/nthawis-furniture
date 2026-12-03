@@ -27,7 +27,7 @@ supabase functions deploy create-order
 
 Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the Edge Function. **Never put the service-role key in browser code or commit it.**
 
-Add the Supabase project URL and its public publishable/anon key to [`backend-config.js`](./backend-config.js). The public key is intended for clients; database row-level security protects the data. Keep `demoMode: true` until the real catalogue, stock, privacy notice, and store policies are ready. When ready, add real products in `/admin.html` and set `demoMode: false`.
+Add the Supabase project URL and its public publishable/anon key to [`backend-config.js`](./backend-config.js). The public key is intended for clients; database row-level security protects the data. With `demoMode: true`, the storefront uses sample products and disables order submission. With `demoMode: false`, it reads the live database and permits order requests. Add and verify real products and stock in `/admin.html` before accepting customer orders; an empty live catalogue displays no products.
 
 The public catalogue is read from the `products` table. Product prices and stock are read again and verified on the server when an order is requested; the browser's cart subtotal is not trusted for order totals. The `create-order` Edge Function calls a database transaction that reserves stock, snapshots item prices, limits repeated requests, and creates a manual order request. Cancelling an order restores its stock.
 
