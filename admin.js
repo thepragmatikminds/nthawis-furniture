@@ -177,6 +177,17 @@ function buildOrderCard(order) {
   const date = document.createElement("p");
   date.textContent = new Date(order.created_at).toLocaleString();
   summary.append(title, details, address, total, date);
+  if (order.status === "cancelled") {
+    const remove = document.createElement("button");
+    remove.className = "order-delete-button";
+    remove.type = "button";
+    remove.textContent = "Delete cancelled order";
+    remove.dataset.action = "delete-cancelled-order";
+    remove.dataset.id = order.id;
+    remove.dataset.number = order.order_number;
+    remove.setAttribute("aria-label", `Delete cancelled order ${order.order_number}`);
+    summary.append(remove);
+  }
   const notificationChannels = Array.isArray(order.notification_channels)
     ? order.notification_channels
     : [];
@@ -505,6 +516,37 @@ async function triggerOrderNotifications(orderId) {
 }
 
 ui.ordersList.addEventListener("click", async (event) => {
+  const remove = event.target.closest('[data-action="delete-cancelled-order"]');
+  if (remove) {
+    const orderNumber = remove.dataset.number;
+    if (!window.confirm(`Permanently delete cancelled order #${orderNumber}? Its order items and notification records will also be deleted. This cannot be undone.`)) return;
+    remove.disabled = true;
+    try {
+      const deleted = await request(
+        `/rest/v1/orders?id=eq.${encodeURIComponent(remove.dataset.id)}&status=eq.cancelled`,
+        {
+          method: "DELETE",
+          headers: { Prefer: "return=representation" },
+        },
+      );
+      if (!Array.isArray(deleted) || deleted.length !== 1) {
+        throw new Error("That cancelled order was not found or is no longer eligible for deletion. Refresh the orders list and try again.");
+      }
+      await loadOrders();
+      showToast(`Cancelled order #${orderNumber} deleted.`);
+    } catch (error) {
+      setMessage(ui.dashboardMessage, error instanceof Error ? error.message : "Could not delete the cancelled order.", true);
+      try {
+        await loadOrders();
+      } catch (refreshError) {
+        console.error("Could not refresh orders after a delete failure:", refreshError);
+      }
+    } finally {
+      remove.disabled = false;
+    }
+    return;
+  }
+
   const retry = event.target.closest('[data-action="retry-order-notifications"]');
   if (!retry) return;
   retry.disabled = true;

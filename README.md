@@ -49,6 +49,8 @@ Replace the example email. Admins sign in at `/admin.html` to maintain the catal
 
 Admins can filter the catalogue by visible or hidden items, edit visibility, and delete products with no order history. Products referenced by past orders are protected from deletion; hide them instead to remove them from the storefront without changing order records.
 
+Admins can permanently delete cancelled orders from their order cards. Deleting a cancelled order also deletes its order items and notification records; other order statuses cannot be deleted.
+
 ## Order-confirmation notifications
 
 Checkout customers can optionally opt into email, SMS, WhatsApp, or any combination. The admin dashboard sends only the selected channels when an order is changed to **Confirmed**. Provider acceptance and failures are recorded; admins can retry failed or not-yet-sent channels. A channel marked accepted is not intentionally sent again. Provider acceptance does not guarantee delivery to the customer's inbox or phone.

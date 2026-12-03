@@ -48,6 +48,9 @@
 .order-card-header { display: flex; align-items: start; justify-content: space-between; gap: 15px; }
 .order-card h3 { margin: 0 0 5px; font-family: var(--serif); font-size: 16px; font-weight: 500; }
 .order-card p { margin: 4px 0; color: #6d7069; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.order-delete-button { min-height: 32px; margin-top: 9px; padding: 0 11px; border: 1px solid #e4c9c2; background: transparent; color: #853c32; cursor: pointer; font-size: 9px; font-weight: 600; }
+.order-delete-button:hover { background: #f5e5e1; }
+.order-delete-button:disabled { opacity: .6; cursor: wait; }
 .order-card .order-notification-summary { margin-top: 12px; color: var(--ink); font-weight: 600; }
 .order-notification-result { margin-top: 6px; display: block; color: var(--muted); font-size: 10px; }
 .order-notification-result.is-failed { color: #8c3d32; }
